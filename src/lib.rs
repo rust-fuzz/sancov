@@ -3,8 +3,12 @@
 #![deny(missing_docs)]
 
 use core::cell::UnsafeCell;
+#[cfg(feature = "hash_increment")]
+use core::hash::Hasher;
 use core::ops::Index;
 use core::sync::atomic::{AtomicU8, Ordering};
+#[cfg(feature = "hash_increment")]
+use rustc_hash::FxHasher;
 use sancov_sys as sys;
 
 /// An collection of `N` counters.
@@ -167,7 +171,9 @@ impl<const N: usize> Counters<N> {
         T: ?Sized + core::hash::Hash,
     {
         assert_ne!(N, 0);
-        let i = fxhash::hash(x) % N;
+        let mut hasher = FxHasher::default();
+        x.hash(&mut hasher);
+        let i = hasher.finish() as usize % N;
         self[i].increment();
     }
 }
